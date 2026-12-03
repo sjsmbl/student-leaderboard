@@ -24,7 +24,6 @@ body {
     margin: auto;
 }
 
-/* ROBOT IMAGE */
 .hero-image {
     width: 100%;
     display: block;
@@ -136,7 +135,6 @@ button:disabled {
 
 <div class="container">
 
-    <!-- ROBOT IMAGE -->
     <img
         src="Roboter%20beim%20fallenden%20Stabfangenspiel.png"
         alt="Robot playing the falling stick catching game"
@@ -204,11 +202,6 @@ import {
 } from
 "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
-
-// =====================================
-// FIREBASE CONFIGURATION
-// =====================================
-
 const firebaseConfig = {
     apiKey: "AIzaSyCmNJ68xLYhLhyMMa32xm9HHCCBaZY3BxM",
     authDomain: "falling-sticks.firebaseapp.com",
@@ -220,22 +213,7 @@ const firebaseConfig = {
     measurementId: "G-YLNDJD4Q6S"
 };
 
-
-// =====================================
-// LEADERBOARD RESET
-// =====================================
-
-// IMPORTANT:
-// Keep TRUE only for the first deployment.
-// After successfully clearing the test scores,
-// change it to FALSE and publish again.
-
 const RESET_TEST_LEADERBOARD = false;
-
-
-// =====================================
-// CONNECT TO FIREBASE
-// =====================================
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
@@ -246,11 +224,6 @@ const leaderboard = document.getElementById("leaderboard");
 const total = document.getElementById("totalStudents");
 const status = document.getElementById("status");
 const button = document.getElementById("submitButton");
-
-
-// =====================================
-// INITIALIZE LEADERBOARD
-// =====================================
 
 async function initializeLeaderboard() {
 
@@ -269,12 +242,7 @@ async function initializeLeaderboard() {
 
         }
 
-        // Enable submissions after initialization.
         button.disabled = false;
-
-        // =====================================
-        // REAL-TIME LEADERBOARD
-        // =====================================
 
         const leaderboardQuery = query(
             studentsRef,
@@ -297,9 +265,6 @@ async function initializeLeaderboard() {
                 });
 
             });
-
-            // Highest score first.
-            // Older submissions appear first when scores are equal.
 
             students.sort((a, b) => {
 
@@ -376,11 +341,6 @@ async function initializeLeaderboard() {
 
 }
 
-
-// =====================================
-// SUBMIT SCORE
-// =====================================
-
 async function addStudent() {
 
     const name = document
@@ -448,17 +408,7 @@ async function addStudent() {
 
 }
 
-
-// =====================================
-// EVENT LISTENER
-// =====================================
-
 button.addEventListener("click", addStudent);
-
-
-// =====================================
-// START WEBSITE
-// =====================================
 
 initializeLeaderboard();
 
