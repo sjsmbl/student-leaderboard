@@ -1,0 +1,469 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Leaderboard</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #101827;
+    color: white;
+    padding: 25px 15px;
+}
+
+.container {
+    max-width: 650px;
+    margin: auto;
+}
+
+/* ROBOT IMAGE */
+.hero-image {
+    width: 100%;
+    display: block;
+    max-height: 350px;
+    object-fit: contain;
+    margin: 0 auto 20px;
+}
+
+h1 {
+    text-align: center;
+    color: #60a5fa;
+    font-size: 34px;
+}
+
+.subtitle {
+    text-align: center;
+    color: #9ca3af;
+    margin-bottom: 30px;
+}
+
+.card {
+    background: #1e293b;
+    padding: 25px;
+    border-radius: 15px;
+    margin-bottom: 25px;
+}
+
+input {
+    width: 100%;
+    padding: 14px;
+    margin: 8px 0;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 12px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 17px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.student {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px;
+    background: #334155;
+    border-radius: 10px;
+    margin: 10px 0;
+    gap: 10px;
+}
+
+.rank {
+    color: #facc15;
+    font-weight: bold;
+    margin-right: 12px;
+}
+
+.score {
+    color: #4ade80;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.empty {
+    text-align: center;
+    color: #9ca3af;
+}
+
+.status {
+    text-align: center;
+    color: #9ca3af;
+}
+
+.total {
+    text-align: center;
+    color: #60a5fa;
+}
+
+@media (max-width: 480px) {
+    h1 {
+        font-size: 27px;
+    }
+
+    .card {
+        padding: 18px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- ROBOT IMAGE -->
+    <img
+        src="Roboter%20beim%20fallenden%20Stabfangenspiel.webp"
+        alt="Robot playing the falling stick catching game"
+        class="hero-image"
+    >
+
+    <h1>🏆 Student Leaderboard</h1>
+    <p class="subtitle">Compete. Improve. Reach the top!</p>
+
+    <div class="card">
+        <h2>Submit Your Score</h2>
+
+        <input
+            type="text"
+            id="studentName"
+            placeholder="Enter your name"
+            maxlength="50"
+            autocomplete="name"
+        >
+
+        <input
+            type="number"
+            id="studentScore"
+            placeholder="Enter score (0–8)"
+            min="0"
+            max="8"
+            step="1"
+        >
+
+        <button id="submitButton" disabled>
+            Submit Score
+        </button>
+
+        <p class="status" id="status"></p>
+    </div>
+
+    <div class="card">
+        <h2>🌍 Public Leaderboard</h2>
+
+        <p class="total" id="totalStudents">
+            Loading...
+        </p>
+
+        <div id="leaderboard">
+            <p class="empty">Connecting to database...</p>
+        </div>
+    </div>
+
+</div>
+
+<script type="module">
+
+import { initializeApp } from
+"https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+
+import {
+    getDatabase,
+    ref,
+    push,
+    onValue,
+    query,
+    orderByChild,
+    serverTimestamp,
+    remove
+} from
+"https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+
+
+// =====================================
+// FIREBASE CONFIGURATION
+// =====================================
+
+const firebaseConfig = {
+    apiKey: "AIzaSyCmNJ68xLYhLhyMMa32xm9HHCCBaZY3BxM",
+    authDomain: "falling-sticks.firebaseapp.com",
+    databaseURL: "https://falling-sticks-default-rtdb.firebaseio.com",
+    projectId: "falling-sticks",
+    storageBucket: "falling-sticks.firebasestorage.app",
+    messagingSenderId: "1056500947416",
+    appId: "1:1056500947416:web:ee15fd70dd80b9acf0faad",
+    measurementId: "G-YLNDJD4Q6S"
+};
+
+
+// =====================================
+// LEADERBOARD RESET
+// =====================================
+
+// IMPORTANT:
+// Keep TRUE only for the first deployment.
+// After successfully clearing the test scores,
+// change it to FALSE and publish again.
+
+const RESET_TEST_LEADERBOARD = true;
+
+
+// =====================================
+// CONNECT TO FIREBASE
+// =====================================
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const studentsRef = ref(db, "students");
+
+const leaderboard = document.getElementById("leaderboard");
+const total = document.getElementById("totalStudents");
+const status = document.getElementById("status");
+const button = document.getElementById("submitButton");
+
+
+// =====================================
+// INITIALIZE LEADERBOARD
+// =====================================
+
+async function initializeLeaderboard() {
+
+    try {
+
+        if (RESET_TEST_LEADERBOARD) {
+
+            leaderboard.innerHTML =
+                '<p class="empty">Resetting test leaderboard...</p>';
+
+            total.textContent = "Resetting...";
+
+            await remove(studentsRef);
+
+            console.log("Test leaderboard successfully reset.");
+
+        }
+
+        // Enable submissions after initialization.
+        button.disabled = false;
+
+        // =====================================
+        // REAL-TIME LEADERBOARD
+        // =====================================
+
+        const leaderboardQuery = query(
+            studentsRef,
+            orderByChild("score")
+        );
+
+        onValue(leaderboardQuery, (snapshot) => {
+
+            const students = [];
+
+            snapshot.forEach((child) => {
+
+                const student = child.val();
+
+                students.push({
+                    id: child.key,
+                    name: student.name || "Anonymous",
+                    score: Number(student.score) || 0,
+                    createdAt: Number(student.createdAt) || 0
+                });
+
+            });
+
+            // Highest score first.
+            // Older submissions appear first when scores are equal.
+
+            students.sort((a, b) => {
+
+                if (b.score !== a.score) {
+                    return b.score - a.score;
+                }
+
+                return a.createdAt - b.createdAt;
+
+            });
+
+            total.textContent =
+                students.length + " total submissions";
+
+            leaderboard.innerHTML = "";
+
+            if (students.length === 0) {
+
+                leaderboard.innerHTML =
+                    '<p class="empty">No scores yet. Be the first!</p>';
+
+                return;
+
+            }
+
+            students.forEach((student, index) => {
+
+                const div = document.createElement("div");
+                div.className = "student";
+
+                const left = document.createElement("span");
+
+                const rank = document.createElement("span");
+                rank.className = "rank";
+                rank.textContent = "#" + (index + 1);
+
+                const studentName = document.createElement("span");
+                studentName.textContent = student.name;
+
+                left.append(rank, studentName);
+
+                const score = document.createElement("span");
+                score.className = "score";
+                score.textContent = student.score + " / 8";
+
+                div.append(left, score);
+
+                leaderboard.appendChild(div);
+
+            });
+
+        }, (error) => {
+
+            console.error("Leaderboard error:", error);
+
+            leaderboard.innerHTML =
+                '<p class="empty">Unable to load scores. Check database permissions.</p>';
+
+        });
+
+    } catch (error) {
+
+        console.error("Initialization error:", error);
+
+        leaderboard.innerHTML =
+            '<p class="empty">Database initialization failed. Check your Firebase permissions.</p>';
+
+        total.textContent = "Connection error";
+
+        status.textContent =
+            "Could not initialize the leaderboard.";
+
+    }
+
+}
+
+
+// =====================================
+// SUBMIT SCORE
+// =====================================
+
+async function addStudent() {
+
+    const name = document
+        .getElementById("studentName")
+        .value.trim();
+
+    const scoreInput = document
+        .getElementById("studentScore").value;
+
+    const score = Number(scoreInput);
+
+    if (!name || scoreInput === "") {
+
+        status.textContent =
+            "Please enter your name and score!";
+
+        return;
+
+    }
+
+    if (
+        !Number.isInteger(score) ||
+        score < 0 ||
+        score > 8
+    ) {
+
+        status.textContent =
+            "Score must be between 0 and 8!";
+
+        return;
+
+    }
+
+    button.disabled = true;
+    status.textContent = "Submitting...";
+
+    try {
+
+        await push(studentsRef, {
+
+            name: name,
+            score: score,
+            createdAt: serverTimestamp()
+
+        });
+
+        document.getElementById("studentName").value = "";
+        document.getElementById("studentScore").value = "";
+
+        status.textContent =
+            "✅ Score saved successfully!";
+
+    } catch (error) {
+
+        console.error("Submission error:", error);
+
+        status.textContent =
+            "Error saving score. Check database permissions.";
+
+    } finally {
+
+        button.disabled = false;
+
+    }
+
+}
+
+
+// =====================================
+// EVENT LISTENER
+// =====================================
+
+button.addEventListener("click", addStudent);
+
+
+// =====================================
+// START WEBSITE
+// =====================================
+
+initializeLeaderboard();
+
+</script>
+
+</body>
+</html>
+
